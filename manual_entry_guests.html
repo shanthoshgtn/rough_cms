@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Manual Entry{% endblock %}
+
+{% block content %}
+<div class="border-b border-gray-300 mb-3"></div>
+
+<div class="max-w-4xl mx-auto bg-white p-6 rounded-xl shadow-lg">
+  <h2 class="text-xl font-semibold mb-6 text-gray-800">Manual Entry</h2>
+
+  <form method="POST" action="{% url 'manual_entry_save' %}">
+    {% csrf_token %}
+    
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+      <!-- Guest -->
+      <div>
+        <label class="block text-sm font-medium mb-1">Guest</label>
+        <select name="guestid" class="w-full px-3 py-2 border rounded focus:ring focus:ring-blue-200">
+          {% for guest in guests %}
+            <option value="{{ guest.id }}">{{ guest.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Guest Category -->
+      <div>
+        <label class="block text-sm font-medium mb-1">Guest Category</label>
+        <select name="guestcategory" class="w-full px-3 py-2 border rounded focus:ring focus:ring-blue-200">
+          {% for cat in guest_categories %}
+            <option value="{{ cat.id }}">{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Meal Type -->
+      <div>
+        <label class="block text-sm font-medium mb-1">Meal Type</label>
+        <select name="mtypeid" class="w-full px-3 py-2 border rounded focus:ring focus:ring-blue-200">
+          {% for meal in meal_types %}
+            <option value="{{ meal.mtypeid }}">{{ meal.mname }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Deduction Date -->
+      <div>
+        <label class="block text-sm font-medium mb-1">Date</label>
+        <input type="date" name="deddate" value="{{ today }}" 
+               class="w-full px-3 py-2 border rounded focus:ring focus:ring-blue-200">
+      </div>
+
+      <!-- Quantity -->
+      <div>
+        <label class="block text-sm font-medium mb-1">Quantity</label>
+        <input type="number" name="mqty" value="1" min="1"
+               class="w-full px-3 py-2 border rounded focus:ring focus:ring-blue-200"
+               oninput="calculateAmount()">
+      </div>
+
+      <!-- Rate -->
+      <div>
+        <label class="block text-sm font-medium mb-1">Rate</label>
+        <input type="number" step="0.01" name="mrate" value="0"
+               class="w-full px-3 py-2 border rounded focus:ring focus:ring-blue-200"
+               oninput="calculateAmount()">
+      </div>
+
+      <!-- Amount (auto-calculated) -->
+      <div>
+        <label class="block text-sm font-medium mb-1">Amount</label>
+        <input type="number" step="0.01" name="mamount" value="0"
+               class="w-full px-3 py-2 border rounded bg-gray-100" readonly>
+      </div>
+
+      <!-- Reminder -->
+      <div class="md:col-span-2">
+        <label class="block text-sm font-medium mb-1">Reminder</label>
+        <textarea name="reminder" rows="3"
+                  class="w-full px-3 py-2 border rounded focus:ring focus:ring-blue-200"></textarea>
+      </div>
+    </div>
+
+    <!-- Submit -->
+    <div class="mt-6 flex justify-end">
+      <button type="submit" 
+              class="px-6 py-2 bg-[#33A9D1] text-white rounded-lg shadow hover:bg-blue-700 transition">
+        Save Entry
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+  function calculateAmount() {
+    let qty = document.querySelector("[name=mqty]").value;
+    let rate = document.querySelector("[name=mrate]").value;
+    let amountField = document.querySelector("[name=mamount]");
+    amountField.value = (qty * rate).toFixed(2);
+  }
+</script>
+{% endblock %}

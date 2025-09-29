@@ -1,0 +1,879 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Meal Master{% endblock %}
+
+{% block content %}
+<style>
+/* ... existing sorting styles ... */
+
+/* NEW: Style for the selected row */
+.selected-row { 
+    /* Use a light but noticeable color. gray-200 is a good choice. */
+    background-color: #e5e7eb !important; /* Tailwind gray-200 */
+    border-left: 4px solid #ef4444; /* Optional: Adds a red border bar on the left */
+}
+
+/* Ensure the hover state works only when not selected or not editing */
+.meal-row:not(.is-editing):hover {
+    background-color: #f3f4f6; /* Tailwind gray-100 */
+}
+/* When selected, maintain the selected color, not the hover color */
+.meal-row.selected-row:hover {
+    background-color: #e5e7eb !important; 
+}
+.hidden {
+    display: none !important;
+}
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+<div class="border-b border-gray-300 mb-1"></div>
+<input type="hidden" id="csrf_token" value="{{ csrf_token }}"> 
+<input type="hidden" id="meal_api_url" value="{% url 'meal_master_api_url_name' %}">
+
+<div id="ajax-messages" class="mb-4">
+    {% for message in messages %}
+        <div class="p-3 text-sm {% if message.tags == 'success' %}bg-green-100 text-green-800{% elif message.tags == 'error' %}bg-red-100 text-red-800{% else %}bg-blue-100 text-blue-800{% endif %} rounded" role="alert">
+            {{ message }}
+        </div>
+    {% endfor %}
+</div>
+
+<div class="w-full mx-auto mt-1 rounded-xl overflow-visible border border-gray-300 shadow-sm bg-white flex flex-col">
+
+    <div class="flex items-center justify-between rounded-t-lg px-4 py-1 bg-gray-700 text-white text-lg border-b border-gray-700">
+        <span class="font-bold drop-shadow-sm select-none">Meal Timing</span>
+    </div>
+
+    <div class="overflow-x-auto bg-white rounded-b-lg">
+        <table id="meal-table" class="w-full text-sm text-left text-gray-500">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+                <tr>
+                    <th scope="col" class="p-2 w-2">
+                        <input id="checkbox-all" type="checkbox" class="w-4 h-4 text-red-600 bg-gray-100 border-gray-300 rounded focus:ring-red-500">
+                    </th>
+                    <th scope="col" class="px-2 py-1 hidden" data-column="mtypeid"></th>
+
+                    <th scope="col" class="px-2 py-1 sortable w-1/4" data-column="mtype">
+                        Meal Type <span class="sort-icon ml-1"></span>
+                    </th>
+                    <th scope="col" class="px-2 py-1 sortable w-1/6" data-column="shortname">
+                        Short Name <span class="sort-icon ml-1"></span>
+                    </th>
+                    <th scope="col" class="px-2 py-1 sortable w-1/6" data-sort-key="starttime">Start Time <span class="sort-icon ml-1"></span></th>
+                    <th scope="col" class="px-2 py-1 sortable w-1/6" data-sort-key="endtime">End Time <span class="sort-icon ml-1"></span></th>
+                    <th scope="col" class="px-2 py-1 sortable w-1/6" data-sort-key="mrate">Meal Rate <span class="sort-icon ml-1"></span></th>
+                    <th scope="col" class="px-2 py-1 text-center w-12 select-none action-column hidden">
+                        Actions
+                    </th>
+                </tr>
+            </thead>
+            <tbody id="meal-table-body">
+                {% if meals %}
+                    {% for meal in meals %}
+                    <tr class="bg-white border-b hover:bg-gray-50 meal-row" data-mtypeid="{{ meal.mtypeid }}"
+                        data-original-mtype="{{ meal.mtype }}"
+                        data-original-shortname="{{ meal.shortname|default:"" }}"
+                        data-original-starttime="{{ meal.starttime|default:'00:00' }}"
+                        data-original-endtime="{{ meal.endtime|default:'00:00' }}"
+                        data-original-mrate="{{ meal.mrate|floatformat:2 }}"
+                    >
+                        <td class="w-2 p-2">
+                            <input type="checkbox" class="w-4 h-4 text-red-600 bg-gray-100 border-gray-300 rounded select-checkbox">
+                        </td>
+                        <td class="px-2 py-1 font-medium text-gray-900 whitespace-nowrap hidden">
+                            <span class="view-mode">{{ meal.mtypeid }}</span>
+                        </td>
+                        <td class="px-2 py-1">
+                            <span class="view-mode">{{ meal.mtype }}</span>
+                            <input type="text" name="mtype" value="{{ meal.mtype }}" class="edit-mode hidden border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" required>
+                        </td>
+                        <td class="px-2 py-1">
+                            <span class="view-mode">{{ meal.shortname|default:"-" }}</span>
+                            <input type="text" name="shortname" value="{{ meal.shortname|default:"" }}" class="edit-mode hidden border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                        </td>
+                        <td class="px-2 py-1">
+    <span class="view-mode start_time_display">
+        {% if meal.starttime %}{{ meal.starttime|time:'H:i' }}{% else %}00:00{% endif %}
+    </span>
+    <input type="text" name="starttime" 
+    value="{% if meal.starttime %}{{ meal.starttime|time:'H:i' }}{% else %}00:00{% endif %}" 
+    class="edit-mode hidden border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 flatpickr-time" 
+    required>
+</td>
+
+<td class="px-2 py-1">
+    <span class="view-mode end_time_display">
+        {% if meal.endtime %}{{ meal.endtime|time:'H:i' }}{% else %}00:00{% endif %}
+    </span>
+    <input type="text" name="endtime" 
+    value="{% if meal.endtime %}{{ meal.endtime|time:'H:i' }}{% else %}00:00{% endif %}" 
+    class="edit-mode hidden border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 flatpickr-time" 
+    required>
+</td>
+                        <td class="px-2 py-1">
+                            <span class="view-mode">{{ meal.mrate|floatformat:2 }}</span>
+                            <input type="number" step="0.01" name="mrate" value="{{ meal.mrate|floatformat:2 }}" class="edit-mode hidden border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" required>
+                        </td>
+                        <td class="px-2 py-1 text-center action-cell hidden">
+                            <div class="flex items-center justify-center space-x-1">
+                                <button type="button" class="save-btn edit-mode hidden text-green-600 ...">Save</button>
+                                <button type="button" class="cancel-btn edit-mode hidden text-red-600 ...">Cancel</button>
+                                <button type="button" class="edit-btn view-mode text-blue-600 ...">Edit</button>
+                                <button type="button" class="delete-btn view-mode text-red-600 ...">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr id="no-data-row">
+                        <td colspan="7" class="px-2 py-1 text-center text-gray-500">No meal types found. Click the Add button to create a new one.</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+
+<!-- Drawer Action Buttons -->
+            <div 
+              x-data="{ 
+                open: localStorage.getItem('drawerOpen') === 'true',
+                toggle() {
+                  this.open = !this.open;
+                  localStorage.setItem('drawerOpen', this.open);
+                }
+              }"
+              x-init="() => { if(localStorage.getItem('drawerOpen') === null) localStorage.setItem('drawerOpen', true) }"
+              class="fixed bottom-5 right-0 z-50 flex items-end"
+            >
+
+              <!-- Action Buttons Drawer -->
+              <div class="flex flex-col gap-3 items-end pr-2">
+
+                <!-- Button 1: add -->
+                <div
+                  x-show="open"
+                  x-transition:enter="transform transition duration-500 ease-out"
+                  x-transition:enter-start="translate-x-24 scale-75 opacity-0"
+                  x-transition:enter-end="translate-x-0 scale-100 opacity-100"
+                  x-transition:leave="transform transition duration-300 ease-in"
+                  x-transition:leave-start="translate-x-0 opacity-100"
+                  x-transition:leave-end="translate-x-24 scale-75 opacity-0"
+                  class="transition delay-[100ms]"
+                >
+                  <a id="addRowBtn" href="#"
+              class="w-14 h-14 rounded-full bg-gradient-to-br from-blue-500 to-indigo-700
+                      relative flex items-center justify-center text-white
+                      shadow-[4px_4px_10px_rgba(0,0,0,0.4),_-4px_-4px_10px_rgba(255,255,255,0.15)]
+                      transition-all duration-300 ease-out hover:scale-105 hover:shadow-[6px_6px_15px_rgba(0,0,0,0.5),_-2px_-2px_8px_rgba(255,255,255,0.2)]
+                      active:translate-y-1 active:shadow-[inset_2px_2px_6px_rgba(0,0,0,0.4)]">
+
+              <!-- Shine Layer -->
+              <span class="absolute top-0 left-0 w-full h-full rounded-full 
+                            bg-white/30 blur-sm opacity-10 pointer-events-none z-0"></span>
+
+              <!-- Top Gloss -->
+              <span class="absolute top-0 left-0 w-full h-1/2 rounded-t-full 
+                            bg-white/10 z-0"></span>
+
+              <!-- Icon -->
+              <svg class="w-6 h-6 text-white relative z-10" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M10 5a1 1 0 011 1v3h3a1 1 0 010 2h-3v3a1 1 0 01-2 0v-3H6a1 1 0 010-2h3V6a1 1 0 011-1z"/>
+              </svg>
+            </a>
+
+                </div>
+
+
+                <!-- Button 3: Delete -->
+                <div
+                  x-show="open"
+                  x-transition:enter="transform transition duration-500 ease-out"
+                  x-transition:enter-start="translate-x-24 scale-75 opacity-0"
+                  x-transition:enter-end="translate-x-0 scale-100 opacity-100"
+                  x-transition:leave="transform transition duration-300 ease-in"
+                  x-transition:leave-start="translate-x-0 opacity-100"
+                  x-transition:leave-end="translate-x-24 scale-75 opacity-0"
+                  class="transition delay-[250ms]"
+                >
+                  <button id="deleteSelectedBtn"
+                    class="w-14 h-14 rounded-full bg-gradient-to-br from-red-500 to-red-700
+                          relative flex items-center justify-center text-white
+                          shadow-[4px_4px_10px_rgba(0,0,0,0.4),_-4px_-4px_10px_rgba(255,255,255,0.15)]
+                          transition-all duration-300 ease-out hover:scale-105 
+                          hover:shadow-[6px_6px_15px_rgba(0,0,0,0.5),_-2px_-2px_8px_rgba(255,255,255,0.2)]
+                          active:translate-y-1 active:shadow-[inset_2px_2px_6px_rgba(0,0,0,0.4)]">
+
+                    <!-- Shine Layer -->
+                    <span class="absolute top-0 left-0 w-full h-full rounded-full 
+                                  bg-white/30 blur-sm opacity-10 pointer-events-none z-0"></span>
+
+                    <!-- Top Gloss -->
+                    <span class="absolute top-0 left-0 w-full h-1/2 rounded-t-full 
+                                  bg-white/10 z-0"></span>
+
+                    <!-- Icon -->
+                    <svg class="w-5 h-5 text-white relative z-10" fill="currentColor" viewBox="0 0 20 20">
+                      <path d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2h1v10a2 2 0 002 2h6a2 2 0 002-2V6h1a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM8 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm4 0a1 1 0 012 0v6a1 1 0 11-2 0V8z"/>
+                    </svg>
+                  </button>
+
+                </div>
+
+
+
+ <!-- Toggle Button -->
+              <button
+                @click="toggle()"
+                class="ml-2 w-8 h-14 rounded-l-full bg-gray-900 shadow-md hover:bg-gray-600 flex items-center justify-center transition"
+                :class="{ 'rounded-r-full': !open }"
+              >
+                <svg x-show="!open" x-cloak class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M10 5h4v2h-4V5zm0 6h4v2h-4v-2zm0 6h4v2h-4v-2z"/>
+                </svg>
+                <svg x-show="open" class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M9.29 6.71a1 1 0 011.42-1.42L16 10l-5.29 5.29a1 1 0 01-1.42-1.42L13.17 10l-3.88-3.29z"/>
+                </svg>
+              </button>
+            </div>
+        
+
+<template id="new-meal-row-template">
+    <tr class="bg-white border-b hover:bg-gray-50 meal-row is-editing bg-yellow-50" data-mtypeid="new">
+        <td class="w-4 p-4">
+            <input type="checkbox" class="w-4 h-4 text-red-600 bg-gray-100 border-gray-300 rounded select-checkbox" disabled>
+        </td>
+        <td class="px-2 py-2 font-medium text-gray-900 whitespace-nowrap hidden">
+            <span class="view-mode hidden">New</span>
+            <span class="edit-mode">New</span>
+        </td>
+        <td class="px-4 py-2">
+            <span class="view-mode hidden"></span>
+            <input type="text" name="mtype" value="" class="edit-mode border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" required>
+        </td>
+        <td class="px-4 py-2">
+            <span class="view-mode hidden"></span>
+            <input type="text" name="shortname" value="" class="edit-mode border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+        </td>
+        <td class="px-4 py-2">
+            <span class="view-mode hidden"></span>
+            <input type="text" name="starttime" value="00:00" class="edit-mode border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" required>
+        </td>
+        <td class="px-4 py-2">
+            <span class="view-mode hidden"></span>
+            <input type="text" name="endtime" value="00:00" class="edit-mode border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" required>
+        </td>
+        <td class="px-4 py-2">
+            <span class="view-mode hidden"></span>
+            <input type="number" step="0.01" name="mrate" value="" class="edit-mode border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" required>
+        </td>
+        <td class="px-2 py-2 text-center select-none action-column hidden">
+            <div class="flex items-center justify-center space-x-1">
+                <button type="button" class="save-btn edit-mode text-green-600 hover:text-green-900 font-medium">Save</button>
+                <button type="button" class="cancel-btn edit-mode text-red-600 hover:text-red-900 font-medium">Cancel</button>
+            </div>
+        </td>
+    </tr>
+</template>
+
+<script>
+/**
+ * Displays an AJAX-related message to the user.
+ * (Assumes an HTML div with id="ajax-messages" exists)
+ */
+function showAjaxMessage(message, type = 'success') {
+    const container = document.getElementById('ajax-messages');
+    if (!container) return;
+
+    // Define colors based on type
+    let colorClass = 'bg-blue-100 text-blue-800';
+    if (type === 'success') {
+        colorClass = 'bg-green-100 text-green-800';
+    } else if (type === 'error') {
+        colorClass = 'bg-red-100 text-red-800';
+    } else if (type === 'warning') {
+        colorClass = 'bg-yellow-100 text-yellow-800';
+    }
+
+    const messageHtml = `
+        <div class="p-3 text-sm ${colorClass} rounded mb-2" role="alert">
+            ${message}
+        </div>
+    `;
+    container.insertAdjacentHTML('afterbegin', messageHtml);
+    
+    // Auto-remove message after 5 seconds
+    const newMessage = container.firstElementChild;
+    setTimeout(() => {
+        if (newMessage) newMessage.remove();
+    }, 5000);
+}
+
+/**
+ * Updates the disabled state of the delete button based on checked checkboxes.
+ */
+function updateBulkButtons() {
+    const checkboxes = document.querySelectorAll('.select-checkbox:checked:not(:disabled)');
+    const deleteBtn = document.getElementById('deleteSelectedBtn');
+    if (deleteBtn) {
+        deleteBtn.disabled = checkboxes.length === 0;
+    }
+}
+</script>
+
+<!-- * Toggles the view/edit mode for a single table row, storing original values. -->
+<script>
+   
+function toggleEditMode(row, isEditing) {
+    // Get display elements (for reading 12-hour time)
+    const startTimeDisplay = row.querySelector('.start_time_display');
+    const endTimeDisplay = row.querySelector('.end_time_display');
+    const viewElements = row.querySelectorAll('.view-mode');
+    const editElements = row.querySelectorAll('.edit-mode');
+    
+    // Get input elements (for writing 24-hour time)
+    const mtypeInput = row.querySelector('input[name="mtype"]');
+    const shortnameInput = row.querySelector('input[name="shortname"]');
+    const starttimeInput = row.querySelector('input[name="starttime"]');
+    const endtimeInput = row.querySelector('input[name="endtime"]');
+    const mrateInput = row.querySelector('input[name="mrate"]');
+
+    // Get the table-wide action column headers
+    const actionColumns = document.querySelectorAll('.action-column');
+    
+    // Get the row-specific action cell (contains edit/delete or save/cancel buttons)
+    const actionCell = row.querySelector('.action-cell');
+
+
+    if (isEditing) {
+        // --- ENTERING EDIT MODE ---
+        row.classList.add('is-editing', 'bg-yellow-50');
+        
+        // 1. Convert 12-hour display time to 24-hour for the input field
+        if (startTimeDisplay) {
+            starttimeInput.value = convert12to24(startTimeDisplay.textContent);
+        }
+        if (endTimeDisplay) {
+            endtimeInput.value = convert12to24(endTimeDisplay.textContent);
+        }
+
+        // 2. Hide view elements, show edit elements
+        row.querySelectorAll('.view-mode').forEach(el => el.classList.add('hidden'));
+        row.querySelectorAll('.edit-mode').forEach(el => el.classList.remove('hidden')); 
+        
+        // 3. Show the row's Save/Cancel buttons
+        if (actionCell) actionCell.classList.remove('hidden');
+
+        // 4. Show the table-wide action column header
+        actionColumns.forEach(col => col.classList.remove('hidden'));
+        
+        // 5. Store original values 
+        row.dataset.originalMtype = mtypeInput.value;
+        row.dataset.originalShortname = shortnameInput.value;
+        // Store 24-hour time from the input value for accurate rollback on cancel
+        row.dataset.originalStarttime = starttimeInput.value; 
+        row.dataset.originalEndtime = endtimeInput.value;     
+        row.dataset.originalMrate = mrateInput.value;
+        
+    } else {
+        // --- EXITING EDIT MODE (Save/Cancel) ---
+        row.classList.remove('is-editing', 'bg-yellow-50');
+
+        // 1. Hide edit elements, show view elements
+        row.querySelectorAll('.view-mode').forEach(el => el.classList.remove('hidden'));
+        row.querySelectorAll('.edit-mode').forEach(el => el.classList.add('hidden')); 
+        
+        // 2. Hide the row's Action cell (which now only contains Save/Cancel)
+        if (actionCell) actionCell.classList.add('hidden');
+        
+        // 3. Restore original values on cancel
+        mtypeInput.value = row.dataset.originalMtype || '';
+        shortnameInput.value = row.dataset.originalShortname || '';
+        starttimeInput.value = row.dataset.originalStarttime || ''; 
+        endtimeInput.value = row.dataset.originalEndtime || '';
+        mrateInput.value = row.dataset.originalMrate || '';
+        
+        // 4. Clean up original values
+        delete row.dataset.originalMtype;
+        delete row.dataset.originalShortname;
+        delete row.dataset.originalStarttime;
+        delete row.dataset.originalEndtime;
+        delete row.dataset.originalMrate;
+        
+        // 5. Hide the table-wide action column header
+        // Only hide if NO other row is currently in edit mode.
+        if (!document.querySelector('tr.is-editing')) {
+            actionColumns.forEach(col => col.classList.add('hidden'));
+        }
+    }
+    // Toggle visibility of elements
+    viewElements.forEach(el => {
+        el.classList.toggle('hidden', isEditing); // Hide view elements when editing
+    });
+    
+    editElements.forEach(el => {
+        el.classList.toggle('hidden', !isEditing); // Show edit elements when editing
+        // If it's entering edit mode, initialize flatpickr
+        if (isEditing && el.classList.contains('flatpickr-time')) {
+            // Your Flatpickr initialization should happen here or be attached to the class
+        }
+    });
+
+}
+</script>
+
+<!-- saveRow -->
+<script>
+/**
+ * Saves a single edited or new row to the backend using Fetch API.
+ * @param {HTMLElement} row - The TR element being edited or created.
+ */
+function saveRow(row) {
+    const mealId = row.dataset.mtypeid;
+    const isNew = mealId === 'new';
+    
+    // Get inputs (including time fields)
+    const mtypeInput = row.querySelector('input[name="mtype"]');
+    const shortnameInput = row.querySelector('input[name="shortname"]');
+    const starttimeInput = row.querySelector('input[name="starttime"]');
+    const endtimeInput = row.querySelector('input[name="endtime"]');
+    const mrateInput = row.querySelector('input[name="mrate"]');
+
+    const newMtype = mtypeInput.value.trim();
+    const newShortname = shortnameInput.value.trim();
+    const newStarttime = starttimeInput.value.trim(); 
+    const newEndtime = endtimeInput.value.trim();
+    const newMrate = parseFloat(mrateInput.value); 
+
+    const csrfToken = document.getElementById('csrf_token').value;
+    const apiUrl = document.getElementById('meal_api_url').value;
+
+    if (!newMtype || isNaN(newMrate) || newMrate <= 0 || !newStarttime || !newEndtime) {
+        showAjaxMessage('Meal Type, Rate, Start Time, and End Time are required.', 'error');
+        return;
+    }
+
+    const payload = {
+        action: 'save',
+        mtypeid: mealId,
+        mtype: newMtype,
+        shortname: newShortname,
+        starttime: newStarttime, 
+        endtime: newEndtime,     
+        mrate: newMrate.toFixed(2) 
+    };
+
+    fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken
+        },
+        body: JSON.stringify(payload)
+    })
+    .then(response => response.json().then(data => ({ status: response.status, body: data })))
+    .then(({ status, body }) => {
+        if ((status === 200 || status === 201) && body.status === 'success') {
+            
+            // Handle New Row (CREATE)
+            if (isNew && body.mtypeid) {
+                row.dataset.mtypeid = body.mtypeid;
+                // Update the hidden ID cell
+                const idCellViewMode = row.cells[1].querySelector('.view-mode');
+                if(idCellViewMode) idCellViewMode.textContent = body.mtypeid;
+
+                const checkbox = row.querySelector('.select-checkbox');
+                if(checkbox) checkbox.disabled = false;
+            }
+
+            // Update view mode content (columns are: 0=checkbox, 1=id(hidden), 2=mtype, 3=shortname, 4=starttime, 5=endtime, 6=mrate)
+            const viewModes = row.querySelectorAll('.view-mode');
+            
+            viewModes[0].textContent = newMtype;
+            viewModes[1].textContent = newShortname || "-";
+            viewModes[2].textContent = newStarttime; 
+            viewModes[3].textContent = newEndtime;   
+            viewModes[4].textContent = newMrate.toFixed(2);
+            
+            toggleEditMode(row, false);
+            
+            // Set new values as originals for subsequent edits
+            row.dataset.originalMtype = newMtype;
+            row.dataset.originalShortname = newShortname;
+            row.dataset.originalStarttime = newStarttime;
+            row.dataset.originalEndtime = newEndtime;
+            row.dataset.originalMrate = newMrate.toFixed(2);
+            
+            showAjaxMessage(body.message, 'success');
+        } else {
+            showAjaxMessage(body.message || 'Error saving meal.', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Save error:', error);
+        showAjaxMessage('A network or server error occurred during save.', 'error');
+    });
+}
+</script>
+
+<!-- Add new row -->
+<script>
+/**
+ * Clones the hidden template fragment and inserts a new row at the bottom of the table in edit mode.
+ * This function also ensures the Action column is visible when a new row is being inserted.
+ */
+function addNewRow() {
+    const tableBody = document.getElementById('meal-table-body');
+    const existingEditRow = document.querySelector('tr.is-editing');
+
+    if (existingEditRow) {
+        showAjaxMessage('Please save or cancel the currently edited row first.', 'warning');
+        return;
+    }
+    
+    // Remove 'No Data' row if it exists
+    const noDataRow = document.getElementById('no-data-row');
+    if (noDataRow) {
+        noDataRow.remove();
+    }
+
+    // Clone the row content from the template
+    const template = document.getElementById('new-meal-row-template');
+    const newRow = template.content.cloneNode(true).querySelector('tr');
+
+    if (!newRow) {
+        showAjaxMessage('Error: Could not find template fragment for new row.', 'error');
+        return;
+    }
+
+    tableBody.append(newRow); 
+    toggleEditMode(newRow, true); 
+    
+    // 1. Show the table-wide action column header
+    document.querySelectorAll('.action-column').forEach(col => col.classList.remove('hidden'));
+
+    // 2. Ensure the new row's action cell is shown
+    const actionCell = newRow.querySelector('.action-cell');
+    if (actionCell) actionCell.classList.remove('hidden');
+    
+    // Insert the new row at the bottom
+    tableBody.append(newRow); 
+
+    // Focus on the first input
+    const firstInput = newRow.querySelector('input[name="mtype"]');
+    if (firstInput) firstInput.focus();
+
+    // Store dummy originals for cancel function
+    newRow.dataset.originalMtype = '';
+    newRow.dataset.originalShortname = '';
+    newRow.dataset.originalStarttime = '00:00'; // Default 24-hour time
+    newRow.dataset.originalEndtime = '00:00';   // Default 24-hour time
+    newRow.dataset.originalMrate = '';
+}
+</script>
+
+<script>
+/**
+ * Collects IDs of selected rows and sends an AJAX request for deletion.
+ */
+function deleteSelectedMeals() {
+    const selectedIds = Array.from(document.querySelectorAll('.select-checkbox:checked:not(:disabled)'))
+        .map(checkbox => checkbox.closest('.meal-row').dataset.mtypeid);
+
+    if (selectedIds.length === 0) {
+        showAjaxMessage('No meals selected for deletion.', 'warning');
+        return;
+    }
+
+    if (!confirm(`Are you sure you want to delete ${selectedIds.length} meal type(s)?`)) {
+        return;
+    }
+
+    const csrfToken = document.getElementById('csrf_token').value;
+    const apiUrl = document.getElementById('meal_api_url').value;
+
+    const payload = {
+        action: 'delete',
+        ids: selectedIds
+    };
+
+    fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken
+        },
+        body: JSON.stringify(payload)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            showAjaxMessage(data.message, 'success');
+            
+            // Remove rows from DOM
+            selectedIds.forEach(id => {
+                const row = document.querySelector(`tr[data-mtypeid="${id}"]`);
+                if (row) row.remove();
+            });
+            
+            // Reset state
+            document.getElementById('checkbox-all').checked = false;
+            updateBulkButtons();
+        } else {
+            showAjaxMessage(data.message || 'Error deleting meals.', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Delete error:', error);
+        showAjaxMessage('A network or server error occurred during deletion.', 'error');
+    });
+}
+</script>
+
+<script>
+// CSS style for sorting indicators (must be available in your CSS or inline)
+// For simplicity, including the style here (Tailwind only provides utility classes, not complex component styles)
+const sortStyle = document.createElement('style');
+sortStyle.innerHTML = `
+.sort-icon { display: inline-block; width: 0; height: 0; margin-left: 0.5rem; vertical-align: middle; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 4px solid currentColor; opacity: 0.4; }
+.sortable.asc .sort-icon { border-top: none; border-bottom: 4px solid currentColor; opacity: 1; }
+.sortable.desc .sort-icon { border-top: 4px solid currentColor; border-bottom: none; opacity: 1; }
+.selected-row { background-color: #f3f4f6; /* Tailwind gray-100 */ }
+`;
+document.head.appendChild(sortStyle);
+
+/**
+ * Sorts the table rows based on the clicked column.
+ * @param {HTMLElement} header - The <th> element that was clicked.
+ */
+function sortTable(header) {
+    const table = document.getElementById('meal-table');
+    const tbody = document.getElementById('meal-table-body');
+    const headers = Array.from(table.querySelectorAll('.sortable'));
+    const rows = Array.from(tbody.querySelectorAll('.meal-row:not(.is-editing)')); 
+    
+    const key = header.getAttribute('data-column');
+    const columnIndex = headers.indexOf(header) + 2; // +2 accounts for the checkbox and hidden ID columns
+    
+    // Determine sort direction
+    let direction = 'asc';
+    if (header.classList.contains('asc')) {
+        direction = 'desc';
+    } else if (header.classList.contains('desc')) {
+        direction = 'asc';
+    }
+
+    const isRate = key === 'mrate';
+    const isTime = key === 'starttime' || key === 'endtime';
+
+    // Sorting function
+    rows.sort((rowA, rowB) => {
+        let a, b;
+        
+        // Use the view-mode span content for sorting
+        a = rowA.cells[columnIndex].querySelector('.view-mode').textContent.trim();
+        b = rowB.cells[columnIndex].querySelector('.view-mode').textContent.trim();
+        
+        if (isRate) {
+            a = parseFloat(a) || 0;
+            b = parseFloat(b) || 0;
+        } else if (isTime) {
+            // Time comparison (HH:MM)
+            a = a.replace(':', '');
+            b = b.replace(':', '');
+        } else {
+            // Text comparison
+            a = a.toLowerCase();
+            b = b.toLowerCase();
+        }
+
+        let comparison = 0;
+        if (a > b) {
+            comparison = 1;
+        } else if (a < b) {
+            comparison = -1;
+        }
+        
+        return direction === 'asc' ? comparison : -comparison;
+    });
+
+    // Clear current sort indicators
+    headers.forEach(h => h.classList.remove('asc', 'desc'));
+
+    // Set new sort indicator
+    header.classList.add(direction);
+
+    // Re-insert sorted rows
+    rows.forEach(row => tbody.appendChild(row));
+}
+</script>
+
+<script>
+/**
+ * Attaches all necessary event listeners to the DOM elements.
+ */
+function attachEventListeners() {
+    const tableBody = document.getElementById('meal-table-body');
+    const checkboxAll = document.getElementById('checkbox-all');
+    const addRowBtn = document.getElementById('addRowBtn');
+    const deleteSelectedBtn = document.getElementById('deleteSelectedBtn');
+    const sortableHeaders = document.querySelectorAll('#meal-table th.sortable');
+
+    // 1. Row Click Handler: Handles Row Highlighting and Edit Mode Toggle
+    tableBody.addEventListener('click', (e) => {
+        const row = e.target.closest('.meal-row');
+        if (!row) return;
+
+        // Visual Highlighting (applies to view mode rows only)
+        if (!row.classList.contains('is-editing') && !e.target.closest('input[type="checkbox"]')) {
+            document.querySelectorAll('.meal-row').forEach(r => r.classList.remove('selected-row'));
+            row.classList.add('selected-row');
+        }
+
+        // Ignore clicks on control elements inside the row (checkbox, save, cancel)
+        if (e.target.closest('.select-checkbox') || e.target.closest('.save-btn') || e.target.closest('.cancel-btn')) {
+            if (e.target.closest('.select-checkbox')) {
+                updateBulkButtons(); // Update delete button state
+            }
+            return;
+        }
+
+        // Prevent simultaneous editing
+        if (document.querySelector('tr.is-editing') && !row.classList.contains('is-editing')) {
+            showAjaxMessage('Please save or cancel the currently edited row first.', 'warning');
+            return;
+        }
+
+        // Enter edit mode
+        if (!row.classList.contains('is-editing')) {
+            toggleEditMode(row, true);
+            const firstInput = row.querySelector('input[name="mtype"]');
+            if (firstInput) firstInput.focus();
+        }
+    });
+
+    // 2. Event delegation for Save/Cancel buttons
+    tableBody.addEventListener('click', (e) => {
+        const row = e.target.closest('.meal-row');
+        if (!row) return;
+
+        if (e.target.classList.contains('save-btn')) {
+            saveRow(row);
+        } else if (e.target.classList.contains('cancel-btn')) {
+            if (row.dataset.mtypeid === 'new') {
+                row.remove();
+                if (!tableBody.querySelector('.meal-row')) {
+                    tableBody.innerHTML = '<tr id="no-data-row"><td colspan="7" class="px-6 py-4 text-center text-gray-500">No meal types found. Click the Add button to create a new one.</td></tr>';
+                }
+            } else {
+                toggleEditMode(row, false);
+            }
+        }
+    });
+    
+    // 3. Select All Checkbox Handler
+    if (checkboxAll) {
+        checkboxAll.addEventListener('change', () => {
+            document.querySelectorAll('.select-checkbox:not(:disabled)').forEach(checkbox => {
+                checkbox.checked = checkboxAll.checked;
+            });
+            updateBulkButtons();
+        });
+    }
+
+    // 4. Checkbox change handler for individual rows
+    tableBody.addEventListener('change', (e) => {
+        if (e.target.classList.contains('select-checkbox')) {
+            updateBulkButtons();
+        }
+    });
+
+    // 5. Drawer Button Handlers
+    if (addRowBtn) {
+        addRowBtn.addEventListener('click', addNewRow);
+    }
+    if (deleteSelectedBtn) {
+        deleteSelectedBtn.addEventListener('click', deleteSelectedMeals);
+    }
+    
+    // 6. Sorting Handler
+    sortableHeaders.forEach(header => {
+        header.addEventListener('click', () => {
+            sortTable(header);
+        });
+    });
+
+    // Initial state setup
+    updateBulkButtons(); 
+    document.querySelectorAll('.meal-row').forEach(row => {
+        if (!row.classList.contains('is-editing')) {
+            row.querySelectorAll('.edit-mode').forEach(el => el.classList.add('hidden'));
+        }
+
+        flatpickr(".flatpickr-time", {
+        enableTime: true,
+        noCalendar: true,
+        dateFormat: "H:i", // H:i is the 24-hour format (e.g., 14:30)
+        time_24hr: true,     // Enforces the 24-hour clock in the picker widget
+        minuteIncrement: 1,  // Allows minute selection
+        static: true         // Keeps the picker attached to the input field
+    });
+    });
+}
+
+document.addEventListener("DOMContentLoaded", attachEventListeners);
+</script>
+
+ <!-- // Helper function to convert 12-hour time (HH:MM AM/PM) to 24-hour time (HH:MM) -->
+<script>
+/**
+ * Helper function to convert 12-hour time (HH:MM AM/PM) to 24-hour time (HH:MM).
+ * This is crucial for correctly populating the <input type="time"> field 
+ * when a user clicks 'Edit' on a row showing 12-hour time.
+ * @param {string} time12h - Time string in 'HH:MM AM' or 'HH:MM PM' format.
+ * @returns {string} Time string in 'HH:MM' (24-hour) format.
+ */
+function convert12to24(time12h) {
+    if (!time12h || time12h.trim() === '-' || time12h.trim() === '') return '';
+    
+    // Split into time part (HH:MM) and modifier (AM/PM)
+    const parts = time12h.trim().split(' ');
+    if (parts.length !== 2) return time12h.trim();
+    
+    let [time, modifier] = parts;
+    let [hours, minutes] = time.split(':');
+
+    if (hours === '12') {
+        hours = '00';
+    }
+
+    if (modifier === 'PM' && hours !== '12') {
+        hours = parseInt(hours, 10) + 12;
+    }
+    
+    hours = String(hours).padStart(2, '0');
+    
+    return `${hours}:${minutes}`;
+}
+</script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+    // Hide edit mode inputs for all rows that are NOT the template row
+    document.querySelectorAll('.meal-row').forEach(row => {
+        if (!row.classList.contains('is-editing') && row.dataset.mealId !== 'new') {
+            row.querySelectorAll('.edit-mode').forEach(el => {
+                el.classList.add('hidden');
+            });
+        }
+    });
+});
+</script>
+{% endblock %}

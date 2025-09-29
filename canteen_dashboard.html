@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Canteen Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- Horizontal Line -->
+<div class="border-b border-gray-200 mb-2"></div>
+
+<!-- Dashboard Header -->
+<div class="bg-gray-100/80 backdrop-blur-md rounded-xl shadow p-1 w-full max-w-12xl mx-auto mb-2">
+  <div class="flex flex-wrap items-center justify-between gap-1 mb-1">
+    <!-- Plant Selection -->
+    <div class="flex items-center gap-1">
+      <i class="fas fa-industry text-yellow-600 text-gray-500"></i>
+      <span class="text-xs font-bold text-gray-700">
+        <label for="plant">Select Plant:</label>
+        <select id="plant" onchange="changePlant(this.value)">
+          <option value="1" {% if selected_unit == '1' %}selected{% endif %}>Plant-1</option>
+          <option value="2" {% if selected_unit == '2' %}selected{% endif %}>Plant-2</option>
+          <option value="3" {% if selected_unit == '3' %}selected{% endif %}>Plant-3</option>
+        </select>
+      </span>
+    </div>
+
+    <div class="text-lg text-gray-500 font-semibold flex items-center gap-1">
+      <i class="fas fa-calendar-day text-green-500"></i> Today's Summary
+    </div>
+
+    <!-- Hostellers Count -->
+    <div class="text-xs text-gray-500 font-semibold flex items-center gap-1">
+      <i class="fas fa-users text-purple-500"></i>
+      Hostellers: <span class="font-bold text-gray-700">{{ hostellers_count|default:"300" }}</span>
+    </div>
+  </div>
+</div>
+
+<!-- Meal Cards -->
+<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 gap-6 mb-2">
+  <!-- Breakfast -->
+  <div class="relative rounded-2xl overflow-hidden bg-gradient-to-br from-yellow-100 via-yellow-50 to-white border-2 border-yellow-300 shadow-lg hover:scale-105 transition h-36 flex flex-col group">
+    <div class="flex items-center justify-center bg-yellow-200/60 h-10">
+      <span class="text-lg font-bold text-yellow-700 flex items-center gap-2">
+        <i class="fas fa-coffee text-yellow-500"></i> Breakfast
+      </span>
+    </div>
+    <div class="flex-1 flex flex-col items-center justify-center text-center px-2 leading-tight">
+      <div class="text-base text-gray-700 flex items-center gap-1">
+        <i class="fas fa-user-graduate text-yellow-600"></i> Hostellers: <span class="font-semibold">{{ breakfast_hostellers }}</span>
+      </div>
+      <div class="text-base text-gray-700 flex items-center gap-1">
+        <i class="fas fa-user text-yellow-600"></i> Day Scholars: <span class="font-semibold">{{ breakfast_dayscholars }}</span>
+      </div>
+      <div class="text-base text-gray-700 flex items-center gap-1">
+        <i class="fas fa-users text-yellow-600"></i> Guests: <span class="font-semibold">{{ breakfast_guests }}</span>
+      </div>
+    </div>
+    <div class="absolute top-2 right-2 opacity-20 group-hover:opacity-40 transition">
+      <i class="fas fa-sun fa-2x text-yellow-400"></i>
+    </div>
+  </div>
+
+  <!-- Lunch -->
+  <div class="relative rounded-2xl overflow-hidden bg-gradient-to-br from-green-100 via-green-50 to-white border-2 border-green-300 shadow-lg hover:scale-105 transition h-36 flex flex-col group">
+    <div class="flex items-center justify-center bg-green-200/60 h-10">
+      <span class="text-lg font-bold text-green-700 flex items-center gap-2">
+        <i class="fas fa-utensils text-green-500"></i> Lunch
+      </span>
+    </div>
+    <div class="flex-1 flex flex-col items-center justify-center text-center px-2 leading-tight">
+      <div class="text-base text-gray-700 flex items-center gap-1">
+        <i class="fas fa-user-graduate text-green-600"></i> Hostellers: <span class="font-semibold">{{ lunch_hostellers }}</span>
+      </div>
+      <div class="text-base text-gray-700 flex items-center gap-1">
+        <i class="fas fa-user text-green-600"></i> Day Scholars: <span class="font-semibold">{{ lunch_dayscholars }}</span>
+      </div>
+      <div class="text-base text-gray-700 flex items-center gap-1">
+        <i class="fas fa-users text-green-600"></i> Guests: <span class="font-semibold">{{ lunch_guests }}</span>
+      </div>
+    </div>
+    <div class="absolute top-2 right-2 opacity-20 group-hover:opacity-40 transition">
+      <i class="fas fa-leaf fa-2x text-green-400"></i>
+    </div>
+  </div>
+
+  <!-- Dinner -->
+  <div class="relative rounded-2xl overflow-hidden bg-gradient-to-br from-blue-100 via-blue-50 to-white border-2 border-blue-300 shadow-lg hover:scale-105 transition h-36 flex flex-col group">
+    <div class="flex items-center justify-center bg-blue-200/60 h-10">
+      <span class="text-lg font-bold text-blue-700 flex items-center gap-2">
+        <i class="fas fa-moon text-blue-500"></i> Dinner
+      </span>
+    </div>
+    <div class="flex-1 flex flex-col items-center justify-center text-center px-2 leading-tight">
+      <div class="text-base text-gray-700 flex items-center gap-1">
+        <i class="fas fa-user-graduate text-blue-600"></i> Hostellers: <span class="font-semibold">{{ dinner_hostellers }}</span>
+      </div>
+      <div class="text-base text-gray-700 flex items-center gap-1">
+        <i class="fas fa-user text-blue-600"></i> Day Scholars: <span class="font-semibold">{{ dinner_dayscholars }}</span>
+      </div>
+      <div class="text-base text-gray-700 flex items-center gap-1">
+        <i class="fas fa-users text-blue-600"></i> Guests: <span class="font-semibold">{{ dinner_guests }}</span>
+      </div>
+    </div>
+    <div class="absolute top-2 right-2 opacity-20 group-hover:opacity-40 transition">
+      <i class="fas fa-star fa-2x text-blue-400"></i>
+    </div>
+  </div>
+
+  <!-- Snacks -->
+  <!-- <div class="relative rounded-2xl overflow-hidden bg-gradient-to-br from-purple-100 via-purple-50 to-white border-2 border-purple-300 shadow-lg hover:scale-105 transition h-36 flex flex-col group">
+    <div class="flex items-center justify-center bg-purple-200/60 h-10">
+      <span class="text-lg font-bold text-purple-700 flex items-center gap-2">
+        <i class="fas fa-cookie-bite text-purple-500"></i> Tea & Snacks
+      </span>
+    </div>
+    <div class="flex-1 flex flex-col items-center justify-center text-center px-2 leading-tight">
+      <div class="text-base text-gray-700 flex items-center gap-1">
+        <i class="fas fa-mug-hot text-purple-600"></i> Total Count:
+        <span class="font-semibold">{{ snacks_total }}</span>
+      </div>
+    </div>
+    <div class="absolute top-2 right-2 opacity-20 group-hover:opacity-40 transition">
+      <i class="fas fa-ice-cream fa-2x text-purple-400"></i>
+    </div>
+  </div> -->
+</div>
+
+<!-- Meal Filter Section -->
+<div class="bg-green-300 rounded p-2 flex flex-wrap items-center justify-between gap-1 mb-2 text-black border border-gray-100">
+  <div class="flex gap-1 items-center">
+    <label class="text-xs flex items-center gap-0.5"><i class="fas fa-utensils text-yellow-600"></i> Meal Type:</label>
+    <select id="mealTypeFilter" class="border rounded px-1 py-0.5 text-xs bg-green-100/80 text-black">
+      <option value="">All</option>
+      {% for meal in meal_types %}
+        <option value="{{ meal.Mtype }}">{{ meal.Mtype }}</option>
+      {% endfor %}
+    </select>
+    <label class="text-xs flex items-center gap-0.5"><i class="fas fa-user-tag text-blue-600"></i> Category:</label>
+    <select id="categoryFilter" class="border rounded px-1 py-0.5 text-xs bg-green-100/80 text-black">
+      <option value="">All</option>
+      {% for cat in categories %}
+        <option value="{{ cat }}">{{ cat }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button id="filterBtn" class="px-2 py-0.5 bg-blue-200 text-blue-700 rounded hover:bg-blue-300 text-xs flex items-center gap-1">
+    <i class="fas fa-search"></i> Search
+  </button>
+</div>
+
+<!-- Meal Details Table -->
+<div class="backdrop-blur-md bg-white/60 rounded-xl p-1 shadow mb-1 overflow-x-auto border border-gray-100">
+  <div class="text-sm font-semibold text-white mb-1 flex items-center gap-1 bg-black/90 rounded-t-xl px-3 py-2">
+    <i class="fas fa-pizza-slice text-green-300"></i> Meal Details : Plant-{{ selected_unit }}
+  </div>
+  <table class="min-w-full text-xs text-left border-t border-gray-200">
+    <thead>
+      <tr class="text-xs font-medium bg-gray-300 text-black">
+        <th class="px-2 py-1 border-b">Meal Type</th>
+        <th class="px-2 py-1 border-b">Category</th>
+        <th class="px-2 py-1 border-b">Qty</th>
+        <th class="px-2 py-1 border-b">Amount</th>
+      </tr>
+    </thead>
+    <tbody id="mealDetailsTable">
+      {% for item in meal_details %}
+      <tr>
+        <td class="px-2 py-1 border-b">{{ item.meal_type }}</td>
+        <td class="px-2 py-1 border-b">{{ item.category }}</td>
+        <td class="px-2 py-1 border-b">{{ item.quantity }}</td>
+        <td class="px-2 py-1 border-b">{{ item.amount }}</td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="4" class="text-center text-gray-400">No data found</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Overall Summary Table -->
+<div class="backdrop-blur-md bg-white/60 rounded-xl p-1 shadow mb-1 overflow-x-auto border border-gray-100">
+  <div class="text-sm font-semibold text-white mb-1 flex items-center gap-1 bg-black/90 rounded-t-xl px-3 py-2">
+    <i class="fas fa-chart-pie text-green-300"></i> Overall Summary : Plant-{{ selected_unit }}
+  </div>
+  <table class="min-w-full text-xs text-left border border-gray-200" id="overallSummaryTable">
+    <thead>
+      <tr class="text-xs font-medium bg-gray-300 text-black">
+        <th class="px-2 py-1 border-b"><i class="fas fa-utensils"></i> Meal</th>
+        <th class="px-2 py-1 border-b"><i class="fas fa-sort-numeric-up"></i> Qty</th>
+        <th class="px-2 py-1 border-b"><i class="fas fa-rupee-sign"></i> Amount</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y">
+      {% for item in overall_summary %}
+      <tr class="hover:bg-gray-50 cursor-pointer" data-meal="{{ item.meal }}">
+        <td class="px-2 py-1 border-b">{{ item.meal }}</td>
+        <td class="px-2 py-1 border-b">{{ item.quantity }}</td>
+        <td class="px-2 py-1 border-b">₹{{ item.amount }}</td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="3" class="px-2 py-1 text-center text-gray-400">No data found</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot class="bg-gray-100 text-black font-semibold">
+      <tr>
+        <th class="px-2 py-1">Total</th>
+        <th class="px-2 py-1">{{ total_qty }}</th>
+        <th class="px-2 py-1">₹{{ total_amount }}</th>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+
+<!-- JS -->
+<script>
+function changePlant(plant) {
+  window.location.href = "?unit=" + plant;
+}
+document.getElementById("filterBtn").addEventListener("click", () => {
+  const mealtype = document.getElementById("mealTypeFilter").value;
+  const category = document.getElementById("categoryFilter").value;
+
+  fetch(`/cms/canteen_dashboard/filter?mealtype=${mealtype}&category=${category}`)
+    .then(res => res.json())
+    .then(data => {
+      const tbody = document.querySelector("#mealDetailsTable");
+      tbody.innerHTML = "";
+      if (data.data.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center text-gray-400">No data found</td></tr>`;
+      } else {
+        data.data.forEach(item => {
+          tbody.innerHTML += `<tr>
+            <td class="px-2 py-1">${item.meal_type}</td>
+            <td class="px-2 py-1">${item.category}</td>
+            <td class="px-2 py-1">${item.quantity}</td>
+            <td class="px-2 py-1">${item.amount}</td>
+          </tr>`;
+        });
+      }
+    });
+});
+</script>
+
+{% endblock %}

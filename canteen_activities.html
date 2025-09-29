@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Activities{% endblock %}
+
+{% block content %}
+<!-- Horizontal Line -->
+<div class="border-b border-gray-300 mb-2"></div>
+
+<!-- Cards Section -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mt-2">
+
+  <!-- Manual Entry for Employees -->
+  <a href="{% url 'manual_entry_employees' %}"  
+     class="relative rounded-2xl p-4 text-center 
+            backdrop-blur-md bg-gradient-to-br from-white/70 to-indigo-50 
+            border border-indigo-200 shadow-md group overflow-hidden 
+            hover:shadow-lg transition">
+    <div class="relative z-10 flex flex-col items-center">
+      <div class="w-12 h-12 flex items-center justify-center rounded-full bg-indigo-100 shadow-inner mb-3 transform group-hover:scale-110 transition">
+        <i class="fas fa-user text-indigo-600 text-lg"></i>
+      </div>
+      <div class="text-sm font-medium text-gray-700">Employee - Entry</div>
+    </div>
+  </a>
+
+  <!-- Manual Entry for Guests -->
+  <a href="{% url 'manual_entry_guests' %}"  
+     class="relative rounded-2xl p-4 text-center 
+            backdrop-blur-md bg-gradient-to-br from-white/70 to-pink-50 
+            border border-pink-200 shadow-md group overflow-hidden 
+            hover:shadow-lg transition">
+    <div class="relative z-10 flex flex-col items-center">
+      <div class="w-12 h-12 flex items-center justify-center rounded-full bg-pink-100 shadow-inner mb-3 transform group-hover:scale-110 transition">
+        <i class="fas fa-user-friends text-pink-600 text-lg"></i>
+      </div>
+      <div class="text-sm font-medium text-gray-700">Guest - Entry</div>
+    </div>
+  </a>
+
+</div>
+{% endblock %}

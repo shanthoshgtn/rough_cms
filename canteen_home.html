@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Canteen Home{% endblock %}
+
+{% block content %}
+<!-- Horizontal Line (below navbar) -->
+<div class="border-b border-gray-300 mb-2"></div>
+
+<!-- Cards Section -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mt-2">
+
+  <!-- Dashboard -->
+  <a href="{% url 'canteen_dashboard' %}" 
+     class="relative rounded-2xl p-4 text-center 
+            backdrop-blur-md bg-gradient-to-br from-white/70 to-blue-50 
+            border border-blue-200 shadow-md group overflow-hidden 
+            hover:shadow-lg transition">
+    <div class="relative z-10 flex flex-col items-center">
+      <div class="w-12 h-12 flex items-center justify-center rounded-full bg-blue-100 shadow-inner mb-3 transform group-hover:scale-110 transition">
+        <i class="fas fa-chart-line text-blue-600 text-lg"></i>
+      </div>
+      <div class="text-sm font-medium text-gray-700">Dashboard</div>
+    </div>
+  </a>
+
+  
+
+  <!-- Summary Report -->
+  <a href="{% url 'canteen_summary' %}" 
+     class="relative rounded-2xl p-4 text-center 
+            backdrop-blur-md bg-gradient-to-br from-white/70 to-purple-50 
+            border border-purple-200 shadow-md group overflow-hidden 
+            hover:shadow-lg transition">
+    <div class="relative z-10 flex flex-col items-center">
+      <div class="w-12 h-12 flex items-center justify-center rounded-full bg-purple-100 shadow-inner mb-3 transform group-hover:scale-110 transition">
+        <i class="fas fa-file-alt text-purple-600 text-lg"></i>
+      </div>
+      <div class="text-sm font-medium text-gray-700">Summary Report</div>
+    </div>
+  </a>
+
+  <!-- Reports -->
+  <a href="{% url 'canteen_report' %}" 
+     class="relative rounded-2xl p-4 text-center 
+            backdrop-blur-md bg-gradient-to-br from-white/70 to-yellow-50 
+            border border-yellow-200 shadow-md group overflow-hidden 
+            hover:shadow-lg transition">
+    <div class="relative z-10 flex flex-col items-center">
+      <div class="w-12 h-12 flex items-center justify-center rounded-full bg-yellow-100 shadow-inner mb-3 transform group-hover:scale-110 transition">
+        <i class="fas fa-clipboard-list text-yellow-600 text-lg"></i>
+      </div>
+      <div class="text-sm font-medium text-gray-700">Reports</div>
+    </div>
+  </a>
+
+  <!-- Devices -->
+  <a href="{% url 'canteen_devices' %}" 
+     class="relative rounded-2xl p-4 text-center 
+            backdrop-blur-md bg-gradient-to-br from-white/70 to-red-50 
+            border border-red-200 shadow-md group overflow-hidden 
+            hover:shadow-lg transition">
+    <div class="relative z-10 flex flex-col items-center">
+      <div class="w-12 h-12 flex items-center justify-center rounded-full bg-red-100 shadow-inner mb-3 transform group-hover:scale-110 transition">
+        <i class="fas fa-cogs text-red-600 text-lg"></i>
+      </div>
+      <div class="text-sm font-medium text-gray-700">Devices</div>
+    </div>
+  </a>
+
+  
+
+  {% comment %} <!-- Menu & Price -->
+  <a href="{% url 'canteen_menu_price' %}" 
+     class="relative rounded-2xl p-4 text-center 
+            backdrop-blur-md bg-gradient-to-br from-white/70 to-pink-50 
+            border border-pink-200 shadow-md group overflow-hidden 
+            hover:shadow-lg transition">
+    <div class="relative z-10 flex flex-col items-center">
+      <div class="w-12 h-12 flex items-center justify-center rounded-full bg-pink-100 shadow-inner mb-3 transform group-hover:scale-110 transition">
+        <i class="fas fa-utensils text-pink-600 text-lg"></i>
+      </div>
+      <div class="text-sm font-medium text-gray-700">Menu & Price</div>
+    </div>
+  </a> {% endcomment %}
+
+  <!-- Inventory -->
+  {% comment %} <a href="{% url 'canteen_inventory' %}" 
+     class="relative rounded-2xl p-4 text-center 
+            backdrop-blur-md bg-gradient-to-br from-white/70 to-teal-50 
+            border border-teal-200 shadow-md group overflow-hidden 
+            hover:shadow-lg transition">
+    <div class="relative z-10 flex flex-col items-center">
+      <div class="w-12 h-12 flex items-center justify-center rounded-full bg-teal-100 shadow-inner mb-3 transform group-hover:scale-110 transition">
+        <i class="fas fa-boxes text-teal-600 text-lg"></i>
+      </div>
+      <div class="text-sm font-medium text-gray-700">Inventory</div>
+    </div>
+  </a> {% endcomment %}
+
+  <!-- Bills & Accounts -->
+  {% comment %} <a href="{% url 'canteen_bills_accounts' %}" 
+     class="relative rounded-2xl p-4 text-center 
+            backdrop-blur-md bg-gradient-to-br from-white/70 to-orange-50 
+            border border-orange-200 shadow-md group overflow-hidden 
+            hover:shadow-lg transition">
+    <div class="relative z-10 flex flex-col items-center">
+      <div class="w-12 h-12 flex items-center justify-center rounded-full bg-orange-100 shadow-inner mb-3 transform group-hover:scale-110 transition">
+        <i class="fas fa-file-invoice-dollar text-orange-600 text-lg"></i>
+      </div>
+      <div class="text-sm font-medium text-gray-700">Bills & Accounts</div>
+    </div>
+  </a> {% endcomment %}
+
+</div>
+{% endblock %}

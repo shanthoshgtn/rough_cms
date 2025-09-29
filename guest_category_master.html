@@ -1,0 +1,452 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Guest Category Master{% endblock %}
+
+{% block content %}
+<div class="border-b border-gray-300 mb-2"></div>
+<input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}"> 
+
+<div class="w-full mt-1 rounded-xl overflow-visible border border-gray-300 shadow-sm bg-white flex flex-col">
+
+    <div class="flex items-center justify-between rounded-t-lg px-4 py-1 bg-gray-700 text-white text-lg border-b border-gray-700">
+        <span class="font-bold drop-shadow-sm select-none">Guest Category Master</span>
+    </div>
+
+    <div class="overflow-x-auto bg-white rounded-b-lg">
+        <table class="w-full text-sm text-left text-gray-600">
+            <thead class="bg-gray-100 font-medium ">
+                <tr id="table-header-row">
+                    <th class="px-2 py-1">Select</th>
+                    <th class="px-2 py-1">Name</th>
+                    <th class="px-2 py-1">Description</th>
+                    <th class="px-2 py-1">Is Active</th>
+                    <th class="px-2 py-1 action-column-header" id="action-header">Actions</th> 
+                </tr>
+            </thead>
+            <tbody id="menu-table-body" class="text"></tbody>
+        </table>
+    </div>
+
+    <div 
+        x-data="{ 
+            open: localStorage.getItem('drawerGuestCatgOpen') === 'true', // Use a unique storage key
+            toggle() {
+                this.open = !this.open;
+                localStorage.setItem('drawerGuestCatgOpen', this.open);
+            }
+        }"
+        x-init="() => { if(localStorage.getItem('drawerGuestCatgOpen') === null) localStorage.setItem('drawerGuestCatgOpen', true) }"
+        class="fixed bottom-5 right-0 z-50 flex items-end"
+    >
+        <div class="flex flex-col gap-3 items-end pr-2">
+
+            <div
+                x-show="open" x-transition:enter="transform transition duration-500 ease-out" x-transition:enter-start="translate-x-24 scale-75 opacity-0" x-transition:enter-end="translate-x-0 scale-100 opacity-100" x-transition:leave="transform transition duration-300 ease-in" x-transition:leave-start="translate-x-0 opacity-100" x-transition:leave-end="translate-x-24 scale-75 opacity-0"
+                class="transition delay-[100ms]"
+            >
+                <button id="addBtn"
+                    class="w-14 h-14 rounded-full bg-gradient-to-br from-blue-500 to-indigo-700
+                           relative flex items-center justify-center text-white
+                           shadow-[4px_4px_10px_rgba(0,0,0,0.4),_-4px_-4px_10px_rgba(255,255,255,0.15)]
+                           transition-all duration-300 ease-out hover:scale-105 
+                           hover:shadow-[6px_6px_15px_rgba(0,0,0,0.5),_-2px_-2px_8px_rgba(255,255,255,0.2)]
+                           active:translate-y-1 active:shadow-[inset_2px_2px_6px_rgba(0,0,0,0.4)]">
+                    <svg class="w-6 h-6 text-white relative z-10" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M10 5a1 1 0 011 1v3h3a1 1 0 010 2h-3v3a1 1 0 01-2 0v-3H6a1 1 0 010-2h3V6a1 1 0 011-1z"/>
+                    </svg>
+                </button>
+            </div>
+            
+            <div
+                x-show="open" x-transition:enter="transform transition duration-500 ease-out" x-transition:enter-start="translate-x-24 scale-75 opacity-0" x-transition:enter-end="translate-x-0 scale-100 opacity-100" x-transition:leave="transform transition duration-300 ease-in" x-transition:leave-start="translate-x-0 opacity-100" x-transition:leave-end="translate-x-24 scale-75 opacity-0"
+                class="transition delay-[175ms]"
+            >
+                <button id="editBtn"
+                    class="w-14 h-14 rounded-full bg-gradient-to-br from-yellow-500 to-orange-700
+                           relative flex items-center justify-center text-white
+                           shadow-[4px_4px_10px_rgba(0,0,0,0.4),_-4px_-4px_10px_rgba(255,255,255,0.15)]
+                           transition-all duration-300 ease-out hover:scale-105 
+                           hover:shadow-[6px_6px_15px_rgba(0,0,0,0.5),_-2px_-2px_8px_rgba(255,255,255,0.2)]
+                           active:translate-y-1 active:shadow-[inset_2px_2px_6px_rgba(0,0,0,0.4)]"
+                           disabled>
+                    <svg class="w-6 h-6 text-white relative z-10" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <div
+                x-show="open" x-transition:enter="transform transition duration-500 ease-out" x-transition:enter-start="translate-x-24 scale-75 opacity-0" x-transition:enter-end="translate-x-0 scale-100 opacity-100" x-transition:leave="transform transition duration-300 ease-in" x-transition:leave-start="translate-x-0 opacity-100" x-transition:leave-end="translate-x-24 scale-75 opacity-0"
+                class="transition delay-[250ms]"
+            >
+                <button id="deleteBtn"
+                    class="w-14 h-14 rounded-full bg-gradient-to-br from-red-500 to-red-700
+                           relative flex items-center justify-center text-white
+                           shadow-[4px_4px_10px_rgba(0,0,0,0.4),_-4px_-4px_10px_rgba(255,255,255,0.15)]
+                           transition-all duration-300 ease-out hover:scale-105 
+                           hover:shadow-[6px_6px_15px_rgba(0,0,0,0.5),_-2px_-2px_8px_rgba(255,255,255,0.2)]
+                           active:translate-y-1 active:shadow-[inset_2px_2px_6px_rgba(0,0,0,0.4)]"
+                           disabled>
+                    <svg class="w-5 h-5 text-white relative z-10" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2h1v10a2 2 0 002 2h6a2 2 0 002-2V6h1a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM8 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm4 0a1 1 0 012 0v6a1 1 0 11-2 0V8z"/>
+                    </svg>
+                </button>
+            </div>
+            
+        </div>
+
+        <button
+            @click="toggle()"
+            class="ml-2 w-8 h-14 rounded-l-full bg-gray-900 shadow-md hover:bg-gray-600 flex items-center justify-center transition"
+            :class="{ 'rounded-r-full': !open }"
+        >
+            <svg x-show="!open" x-cloak class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M10 5h4v2h-4V5zm0 6h4v2h-4v-2zm0 6h4v2h-4v-2z"/>
+            </svg>
+            <svg x-show="open" class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M9.29 6.71a1 1 0 011.42-1.42L16 10l-5.29 5.29a1 1 0 01-1.42-1.42L13.17 10l-3.88-3.29z"/>
+            </svg>
+        </button>
+    </div>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    // Data passed from Django context
+    let menuItems = JSON.parse('{{ categories|default:"[]"|escapejs }}'); 
+    const CURRENT_USER_ID = '{{ user_id|escapejs }}'; 
+    const UNIQUE_FIELD_NAME = 'name'; // The field that must be unique on save
+    
+    let selectedIds = []; 
+    let selectedId = null;
+    let editingId = null; 
+    let tempIdCounter = -1; 
+
+    const tbody = document.getElementById("menu-table-body");
+    const actionHeader = document.getElementById("action-header"); 
+    let originalItemData = {}; // Changed to originalItemData for clarity
+    
+    // --- Helper Functions ---
+    
+    async function sendToBackend(action, data) {
+        const url = "{% url 'save_guest_category' %}"; // NEW URL
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value; 
+        
+        const payload = JSON.stringify({ action: action, user_id: CURRENT_USER_ID, ...data });
+
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
+                body: payload
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                return { status: "error", message: `Server error (${response.status}): ${errorData.message || 'Unknown error'}` };
+            }
+            
+            return await response.json();
+
+        } catch (error) {
+            console.error("Network or parsing error:", error);
+            return { status: "error", message: `Network error or invalid JSON response: ${error.message}` };
+        }
+    }
+
+    function isTemporaryId(id) {
+        return String(id).startsWith('temp-'); 
+    }
+    
+    function findMenuItem(id) {
+        return menuItems.find(m => String(m.guestcatgid) === String(id)); // USE guestcatgid
+    }
+
+    function getMenuDataFromRow(tr) {
+        // For Guest Category Master, the fields are Name, Description, Is Active (checkbox)
+        const cells = tr.querySelectorAll("td[contenteditable]");
+        const isNew = isTemporaryId(tr.dataset.id);
+
+        const name = cells[0]?.innerText.trim() || '';
+        const description = cells[1]?.innerText.trim() || '';
+        const isActiveCheckbox = tr.querySelector(".isactive-checkbox");
+
+        return {
+            name: name,
+            description: description,
+            isactive: isActiveCheckbox ? isActiveCheckbox.checked : false, // Get checkbox state
+        };
+    }
+    
+    function updateLocalMenu(itemData, newId) {
+        const index = menuItems.findIndex(m => String(m.guestcatgid) === String(itemData.guestcatgid));
+
+        if (index !== -1) {
+            menuItems[index] = { ...menuItems[index], ...itemData };
+            if (newId) {
+                menuItems[index].guestcatgid = newId;
+            }
+        } else if (newId) {
+            menuItems.push({ ...itemData, guestcatgid: newId });
+        }
+    }
+
+
+    async function saveRow(rowId) {
+        const tr = document.querySelector(`tr[data-id="${rowId}"]`);
+        if (!tr) return console.error("Could not find row to save.");
+        
+        const isNew = isTemporaryId(rowId);
+        const updatedData = getMenuDataFromRow(tr);
+        
+        // Validation check for UNIQUE_FIELD_NAME (Name)
+        if (!updatedData.name || updatedData.name.length > 100) {
+            alert("Name is required and must be 100 characters or less.");
+            return;
+        }
+
+        const itemToSave = {
+            guestcatgid: isNew ? rowId : rowId, 
+            ...updatedData
+        };
+        
+        const action = isNew ? 'add' : 'edit';
+        
+        const res = await sendToBackend(action, { menu_item: itemToSave });
+
+        if (res.status === "success") {
+            updateLocalMenu(itemToSave, res.guestcatgid);
+            
+            editingId = null; 
+            selectedId = null;
+            selectedIds = [];
+            originalItemData = {}; 
+            renderTable(); 
+            updateButtons();
+            
+        } else {
+            console.error(`Saving category failed (Action: ${action}): ${res.message}`);
+            let message = `Saving failed: ${res.message}`;
+            alert(message);
+        }
+    }
+
+    // Helper function to re-render the entire table
+    function renderTable() {
+        tbody.innerHTML = "";
+        const isAnyRowEditing = editingId !== null;
+
+        actionHeader.style.display = isAnyRowEditing ? 'table-cell' : 'none';
+
+        menuItems.forEach(item => {
+            const tr = document.createElement("tr");
+            tr.dataset.id = item.guestcatgid; // Use guestcatgid
+            tr.classList.add("border-b", "hover:bg-gray-100");
+
+            const isSelected = selectedIds.includes(item.guestcatgid); // Corrected selection check
+            const isEditing = String(editingId) === String(item.guestcatgid);
+
+            if (isSelected) tr.classList.add("bg-red-50");
+            if (isEditing) tr.classList.add("bg-blue-100"); 
+
+            const editableAttr = isEditing ? 'contenteditable' : '';
+            const isActiveChecked = item.isactive ? 'checked' : '';
+            const isCheckboxDisabled = !isEditing ? 'disabled' : '';
+
+            tr.innerHTML = `
+                <td class="px-2 py-1">
+                    <input type="checkbox" class="select-checkbox" value="${item.guestcatgid}" ${isSelected ? "checked":""} ${isEditing ? "disabled" : ""}>
+                </td>
+                <td class="px-2 py-1 name-cell font-bold text-gray-800" ${editableAttr}>${item.name || ''}</td>
+                <td class="px-2 py-1 description-cell" ${editableAttr}>${item.description || ''}</td>
+                <td class="px-2 py-1">
+                    <input type="checkbox" class="isactive-checkbox" ${isActiveChecked} ${isCheckboxDisabled}>
+                </td>
+                
+                <td class="px-2 py-1 whitespace-nowrap" style="display: ${isAnyRowEditing ? 'table-cell' : 'none'};">
+                    ${isEditing ? `
+                        <button class="save-btn text-xs text-white bg-green-500 hover:bg-green-700 font-bold py-1 px-2 rounded">Save</button>
+                        <button class="cancel-btn text-xs text-white bg-gray-500 hover:bg-gray-700 font-bold py-1 px-2 rounded ml-1">Cancel</button>
+                    ` : ''}
+                </td>
+            `;
+            tbody.appendChild(tr);
+
+            tr.querySelector(".select-checkbox").addEventListener("change", (e) => {
+                const id = item.guestcatgid;
+                if (e.target.checked) {
+                    if (!selectedIds.includes(id)) {
+                        selectedIds.push(id);
+                    }
+                } else {
+                    selectedIds = selectedIds.filter(i => i !== id); 
+                }
+                updateButtons();
+                e.target.closest('tr').classList.toggle("bg-red-50", e.target.checked);
+            });
+            
+            // Inline Save/Cancel Listeners (Only if editing)
+            if (isEditing) {
+                tr.querySelector(".save-btn").addEventListener("click", () => {
+                    saveRow(item.guestcatgid);
+                });
+
+                tr.querySelector(".cancel-btn").addEventListener("click", () => {
+                    const itemIndex = menuItems.findIndex(m => String(m.guestcatgid) === String(item.guestcatgid));
+                    if (isTemporaryId(item.guestcatgid)) {
+                        if (itemIndex !== -1) {
+                            menuItems.splice(itemIndex, 1);
+                        }
+                    } else {
+                        if (itemIndex !== -1) {
+                            Object.assign(menuItems[itemIndex], originalItemData);
+                        }
+                    }
+
+                    editingId = null; 
+                    selectedIds = [];
+                    originalItemData = {};
+                    renderTable();
+                    updateButtons();
+                });
+            }
+        });
+    }
+
+    // Helper function to update the state of the Add/Edit/Delete buttons
+    function updateButtons() {
+        const addBtn = document.getElementById("addBtn");
+        const editBtn = document.getElementById("editBtn");
+        const deleteBtn = document.getElementById("deleteBtn");
+        
+        const isEditing = editingId !== null;
+        const isItemSelected = selectedIds.length > 0; 
+        const isSingleSelected = selectedIds.length === 1;
+
+        addBtn.disabled = isEditing;
+        editBtn.disabled = isEditing || !isSingleSelected;
+        deleteBtn.disabled = isEditing || !isItemSelected;
+
+        if (!isEditing) {
+            editBtn.disabled = !isSingleSelected;
+            deleteBtn.disabled = !isItemSelected;
+        }
+    }
+    
+    // --- Button Event Listeners ---
+
+    document.getElementById("addBtn").addEventListener("click", () => {
+        if (editingId !== null) return alert("Please save or cancel the current edit first.");
+
+        const tempId = `temp-${Date.now()}`; 
+        
+        const newMenuItem = {
+            guestcatgid: tempId, // Use guestcatgid
+            name: "",
+            description: "",
+            isactive: true, // Default to active
+        };
+
+        menuItems.push(newMenuItem);
+        editingId = tempId; 
+        selectedIds = []; 
+
+        renderTable();
+        updateButtons();
+
+        const newTr = document.querySelector(`tr[data-id="${tempId}"]`);
+        if (newTr) {
+            const firstCell = newTr.querySelector(".name-cell");
+            if (firstCell) firstCell.focus();
+        }
+    });
+
+    document.getElementById("editBtn").addEventListener("click", () => {
+        if (selectedIds.length !== 1) {
+            return alert("Please select exactly one category to edit.");
+        }
+        if (editingId !== null) {
+            return alert("Another row is currently being edited. Please save or cancel first.");
+        }
+        const idToEdit = selectedIds[0];
+        const itemToEdit = findMenuItem(idToEdit);
+
+        if (!itemToEdit) {
+            return alert("Error: Category data not found.");
+        }
+
+        editingId = idToEdit;
+        // Save original data for cancel
+        originalItemData = { 
+            name: itemToEdit.name,
+            description: itemToEdit.description,
+            isactive: itemToEdit.isactive,
+        }; 
+
+        renderTable(); 
+        updateButtons();
+        
+        const editTr = document.querySelector(`tr[data-id="${idToEdit}"]`);
+        if (editTr) {
+            const firstCell = editTr.querySelector(".name-cell");
+            if (firstCell) firstCell.focus();
+        }
+    });
+
+    document.getElementById("deleteBtn").addEventListener("click", async () => {
+    if (selectedIds.length === 0) return alert("Select one or more categories to delete.");
+    
+    if (editingId !== null) {
+        return alert("Please save or cancel the current edit first.");
+    }
+    
+    if (!confirm(`Are you sure you want to delete ${selectedIds.length} selected category(s)? This action cannot be undone.`)) return;
+    
+    let successfulDeletes = [];
+    let permanentDeleteOccurred = false; 
+
+    for (const idToDelete of selectedIds) {
+        // 1. Handle temporary ID deletion (local only)
+        if (isTemporaryId(idToDelete)) {
+            menuItems = menuItems.filter(m => m.guestcatgid !== idToDelete);
+            successfulDeletes.push(idToDelete);
+            continue;
+        }
+
+        // 2. Handle permanent ID deletion (server call)
+        const res = await sendToBackend("delete", { menu_item: { guestcatgid: idToDelete } });
+        
+        if (res.status === "success") {
+            menuItems = menuItems.filter(m => m.guestcatgid !== idToDelete);
+            successfulDeletes.push(idToDelete);
+            permanentDeleteOccurred = true; 
+        } else {
+            console.error(`Deletion failed for ID ${idToDelete}: ${res.message}`);
+            alert(`Deletion failed for ID ${idToDelete}: ${res.message}`);
+        }
+    }
+    
+    if (successfulDeletes.length > 0) {
+        alert(`${successfulDeletes.length} item(s) deleted successfully.`);
+    }
+    
+    // Refresh the page to load fresh data from the server after a permanent delete
+    if (permanentDeleteOccurred) {
+        window.location.reload(); 
+    } else {
+        selectedIds = []; 
+        renderTable();
+        updateButtons();
+    }
+});
+
+    // Initial render
+    renderTable();
+    updateButtons();
+});
+</script>
+{% endblock %}
